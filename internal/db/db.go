@@ -8,5 +8,6 @@ import (
 
 type DB interface {
 	CreateUser(*models.User) (string, error)
-	CreateSession(int) (string, string, time.Time, error)
+	CreateSession(string) (string, string, time.Time, error)
+	AuthenticateUser(*models.Login) (models.User, error)
 }

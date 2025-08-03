@@ -7,6 +7,7 @@ import (
 
 	"github.com/lakshsetia/session-authentication/internal/config"
 	"github.com/lakshsetia/session-authentication/internal/models"
+	"github.com/lakshsetia/session-authentication/internal/utils"
 )
 
 type Postgres struct {
@@ -61,7 +62,7 @@ func (postgres *Postgres) CreateUser(user *models.User) (string, error) {
 	}
 	return userId, nil
 }
-func (postgres *Postgres) CreateSession(userId int) (string, string, time.Time, error) {
+func (postgres *Postgres) CreateSession(userId string) (string, string, time.Time, error) {
 	var sessionToken, csrfToken string
 	var expiresAt time.Time
 	err := postgres.db.QueryRow("INSERT INTO sessions (session_token, csrf_token, user_id, expires_at) VALUES (uuid_generate_v4(), uuid_generate_v4(), $1, NOW() + INTERVAL '3 MINUTES') RETURNING session_token, csrf_token, expires_at", userId).Scan(&sessionToken, &csrfToken, &expiresAt)
@@ -69,4 +70,15 @@ func (postgres *Postgres) CreateSession(userId int) (string, string, time.Time, 
 		return "", "", time.Now(), fmt.Errorf("failed create session: %w", err)
 	}
 	return sessionToken, csrfToken, expiresAt, nil
+}
+func (postgres *Postgres) AuthenticateUser(loginUser *models.Login) (models.User, error) {
+	var user models.User
+	err := postgres.db.QueryRow("SELECT id, name, email, password_hash FROM users WHERE email=$1", loginUser.Email).Scan(&user.ID, &user.Name, &user.Email, &user.Password)
+	if err != nil {
+		return models.User{}, fmt.Errorf("failed to retrieve user: %w", err)
+	}
+	if !utils.ComparePasswords(user.Password, loginUser.Password) {
+		return models.User{}, fmt.Errorf("authentication failed")
+	}
+	return user, nil
 }
