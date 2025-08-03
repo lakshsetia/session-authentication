@@ -43,9 +43,9 @@ func NewPostgres(config *config.Config) (*Postgres, error) {
 	CREATE TABLE IF NOT EXISTS sessions(
 	session_token UUID PRIMARY KEY NOT NULL,
 	csrf_token UUID NOT NULL,
-	user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE
-	created_at TIMESTAMPZ NOT NULL DEFAULT NOW(),
-	expires_at TIMESTAMPZ NOT NULL
+	user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+	expires_at TIMESTAMPTZ NOT NULL
 	)`)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create table sessions: %w", err)
