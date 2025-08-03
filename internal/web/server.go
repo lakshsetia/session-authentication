@@ -37,7 +37,7 @@ func (app *app) Run() {
 		Addr: app.address,
 		Handler: app.Routes(),		
 	}
-	slog.Info("server starting at ", slog.String("address", app.address))
+	slog.Info("server starting at", slog.String("address", app.address))
 	done := make(chan os.Signal, 1)
 	signal.Notify(done, os.Interrupt, syscall.SIGTERM, syscall.SIGINT)
 	go func() {
