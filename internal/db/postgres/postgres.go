@@ -82,3 +82,38 @@ func (postgres *Postgres) AuthenticateUser(loginUser *models.Login) (models.User
 	}
 	return user, nil
 }
+func (postgres *Postgres) AuthenticateSession(sessionToken, csrfToken string) (models.User, error) {
+	var actualCsrfToken, userId string
+	var expiresAt time.Time
+	err := postgres.db.QueryRow("SELECT csrf_token, user_id, expires_at FROM sessions WHERE session_token=$1", sessionToken).Scan(&actualCsrfToken, &userId, &expiresAt)
+	if err != nil {
+		return models.User{}, err
+	}
+	if actualCsrfToken != csrfToken {
+		return models.User{}, fmt.Errorf("unauthorized")
+	}
+	if time.Now().After(expiresAt) {
+		postgres.DeleteSession(sessionToken)
+		return models.User{}, fmt.Errorf("unauthorized")
+	}
+	user, err := postgres.GetUserById(userId)
+	if err != nil {
+		return models.User{}, err
+	}
+	return user, nil
+}
+func (postgres *Postgres) DeleteSession(sessionToken string) error {
+	_, err := postgres.db.Exec("DELETE FROM sessions WHERE session_token=$1", sessionToken)
+	if err != nil {
+		return fmt.Errorf("failed to delete session: %w", err)
+	}
+	return nil
+}
+func (postgres *Postgres) GetUserById(userId string) (models.User, error) {
+	var user models.User
+	err := postgres.db.QueryRow("SELECT id, name, email, password FROM users WHERE id=$1", userId).Scan(&user.ID, &user.Name, &user.Email, &user.Password)
+	if err != nil {
+		return models.User{}, fmt.Errorf("failed to retrieve user: %w", err)
+	}
+	return user, nil
+}

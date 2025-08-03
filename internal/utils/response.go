@@ -1,8 +1,10 @@
 package utils
 
 const (
-	MessageRegistrationSuccessfull = "registration successfull"
-	MessageLoginSuccessfull        = "login successfull"
+	MessageRegistrationSuccessfull   = "registration successfull"
+	MessageLoginSuccessfull          = "login successfull"
+	MessageAuthenticationSuccessfull = "authentication successfull"
+	MessageLogoutSuccessfull         = "logout successfull"
 )
 
 type UserResponse struct {

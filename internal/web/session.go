@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/lakshsetia/session-authentication/internal/db"
+	"github.com/lakshsetia/session-authentication/internal/models"
 )
 
 func CreateUserSession(w http.ResponseWriter, userId string,  db db.DB) error {
@@ -24,5 +25,29 @@ func CreateUserSession(w http.ResponseWriter, userId string,  db db.DB) error {
 		Expires: expiresAt,
 		HttpOnly: false,
 	})
+	return nil
+}
+
+func AuthenticateSession(r *http.Request, db db.DB) (models.User, error) {
+	cookie, err := r.Cookie("session_token")
+	if err != nil {
+		return models.User{}, err
+	}
+	sessionToken, csrfToken := cookie.Value, r.Header.Get("X-CSRF-Token")
+	user, err := db.AuthenticateSession(sessionToken, csrfToken)
+	if err != nil {
+		return models.User{}, err
+	}
+	return user, nil
+}
+
+func DeleteSession(r *http.Request, db db.DB) error {
+	cookie, err := r.Cookie("session_token")
+	if err != nil {
+		return err
+	}
+	if err = db.DeleteSession(cookie.Value); err != nil {
+		return err
+	}
 	return nil
 }
