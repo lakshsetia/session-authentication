@@ -3,6 +3,7 @@ package postgres
 import (
 	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/lakshsetia/session-authentication/internal/config"
 	"github.com/lakshsetia/session-authentication/internal/models"
@@ -56,7 +57,16 @@ func (postgres *Postgres) CreateUser(user *models.User) (string, error) {
 	var userId string
 	err := postgres.db.QueryRow("INSERT INTO users (id, name, email, password_hash) VALUES (uuid_generate_v4(), $1, $2, $3) RETURNING id", user.Name, user.Email, user.Password).Scan(&userId)
 	if err != nil {
-		return "", fmt.Errorf("failed to register user: %w", err)
+		return "", fmt.Errorf("failed to create user: %w", err)
 	}
 	return userId, nil
+}
+func (postgres *Postgres) CreateSession(userId int) (string, string, time.Time, error) {
+	var sessionToken, csrfToken string
+	var expiresAt time.Time
+	err := postgres.db.QueryRow("INSERT INTO sessions (session_token, csrf_token, user_id, expires_at) VALUES (uuid_generate_v4(), uuid_generate_v4(), $1, NOW() + INTERVAL '3 MINUTES') RETURNING session_token, csrf_token, expires_at", userId).Scan(&sessionToken, &csrfToken, &expiresAt)
+	if err != nil {
+		return "", "", time.Now(), fmt.Errorf("failed create session: %w", err)
+	}
+	return sessionToken, csrfToken, expiresAt, nil
 }
