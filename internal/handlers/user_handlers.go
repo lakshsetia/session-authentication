@@ -5,8 +5,8 @@ import (
 
 	"github.com/lakshsetia/session-authentication/internal/db"
 	"github.com/lakshsetia/session-authentication/internal/models"
+	"github.com/lakshsetia/session-authentication/internal/session"
 	"github.com/lakshsetia/session-authentication/internal/utils"
-	"github.com/lakshsetia/session-authentication/internal/web"
 )
 
 func RegisterUser(db db.DB) http.Handler {
@@ -36,7 +36,7 @@ func RegisterUser(db db.DB) http.Handler {
 			utils.WriteJSON(w, utils.NewErrorResponse(utils.LevelDatabase, err.Error()), http.StatusInternalServerError)
 			return
 		}
-		if err = web.CreateUserSession(w, user.ID, db); err != nil {
+		if err = session.CreateUserSession(w, user.ID, db); err != nil {
 			utils.WriteJSON(w, utils.NewErrorResponse(utils.LevelDatabase, err.Error()), http.StatusInternalServerError)
 			return
 		}
@@ -65,7 +65,7 @@ func LoginUser(db db.DB) http.Handler {
 			utils.WriteJSON(w, utils.NewErrorResponse(utils.LevelBackend, err.Error()), http.StatusBadRequest)
 			return
 		}
-		if err = web.CreateUserSession(w, user.ID, db); err != nil {
+		if err = session.CreateUserSession(w, user.ID, db); err != nil {
 			utils.WriteJSON(w, utils.NewErrorResponse(utils.LevelDatabase, err.Error()), http.StatusInternalServerError)
 			return
 		}

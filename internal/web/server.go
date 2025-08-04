@@ -18,7 +18,7 @@ import (
 
 type app struct {
 	address   string
-	postgres  db.DB
+	db  db.DB
 }
 
 func NewApp(config *config.Config) (*app, error) {
@@ -28,7 +28,7 @@ func NewApp(config *config.Config) (*app, error) {
 	}
 	return &app{
 		address: config.HTTPServer.Address,
-		postgres: postgres,
+		db: postgres,
 	}, nil
 }
 

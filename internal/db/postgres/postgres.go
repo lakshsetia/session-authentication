@@ -8,6 +8,7 @@ import (
 	"github.com/lakshsetia/session-authentication/internal/config"
 	"github.com/lakshsetia/session-authentication/internal/models"
 	"github.com/lakshsetia/session-authentication/internal/utils"
+	"github.com/lib/pq"
 )
 
 type Postgres struct {
@@ -58,6 +59,10 @@ func (postgres *Postgres) CreateUser(user *models.User) (string, error) {
 	var userId string
 	err := postgres.db.QueryRow("INSERT INTO users (id, name, email, password_hash) VALUES (uuid_generate_v4(), $1, $2, $3) RETURNING id", user.Name, user.Email, user.Password).Scan(&userId)
 	if err != nil {
+		// unique email constraint violation
+		if err.(*pq.Error).Code == "23505" {
+			return "", fmt.Errorf("an account with same eamil already exists")
+		}
 		return "", fmt.Errorf("failed to create user: %w", err)
 	}
 	return userId, nil
@@ -87,14 +92,17 @@ func (postgres *Postgres) AuthenticateSession(sessionToken, csrfToken string) (m
 	var expiresAt time.Time
 	err := postgres.db.QueryRow("SELECT csrf_token, user_id, expires_at FROM sessions WHERE session_token=$1", sessionToken).Scan(&actualCsrfToken, &userId, &expiresAt)
 	if err != nil {
+		if err == sql.ErrNoRows {
+			return models.User{}, fmt.Errorf("session-token does not match")
+		}
 		return models.User{}, err
 	}
 	if actualCsrfToken != csrfToken {
-		return models.User{}, fmt.Errorf("unauthorized")
+		return models.User{}, fmt.Errorf("csrf-token does not match")
 	}
 	if time.Now().After(expiresAt) {
 		postgres.DeleteSession(sessionToken)
-		return models.User{}, fmt.Errorf("unauthorized")
+		return models.User{}, fmt.Errorf("session timeout")
 	}
 	user, err := postgres.GetUserById(userId)
 	if err != nil {
@@ -111,7 +119,7 @@ func (postgres *Postgres) DeleteSession(sessionToken string) error {
 }
 func (postgres *Postgres) GetUserById(userId string) (models.User, error) {
 	var user models.User
-	err := postgres.db.QueryRow("SELECT id, name, email, password FROM users WHERE id=$1", userId).Scan(&user.ID, &user.Name, &user.Email, &user.Password)
+	err := postgres.db.QueryRow("SELECT id, name, email, password_hash FROM users WHERE id=$1", userId).Scan(&user.ID, &user.Name, &user.Email, &user.Password)
 	if err != nil {
 		return models.User{}, fmt.Errorf("failed to retrieve user: %w", err)
 	}
