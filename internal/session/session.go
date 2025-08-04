@@ -66,3 +66,22 @@ func CleanupExpiredSessions(db db.DB, stopCh <-chan struct{}) {
 		}
 	}()
 }
+
+func ClearSessionCookies(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name: "session_token",
+		Value: "",
+		Expires: time.Now().Add(-time.Hour),
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Path: "/",
+	})
+	http.SetCookie(w, &http.Cookie{
+		Name: "csrf_token",
+		Value: "",
+		Expires: time.Now().Add(-time.Hour),
+		HttpOnly: false,
+		SameSite: http.SameSiteLaxMode,
+		Path: "/",
+	})
+}
