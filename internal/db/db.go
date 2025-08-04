@@ -13,4 +13,5 @@ type DB interface {
 	AuthenticateSession(string, string) (models.User, error)
 	DeleteSession(string) error
 	GetUserById(string) (models.User, error)
+	CleanupExpiredSessions() error
 }

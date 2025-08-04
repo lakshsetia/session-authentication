@@ -13,6 +13,7 @@ import (
 	"github.com/lakshsetia/session-authentication/internal/config"
 	"github.com/lakshsetia/session-authentication/internal/db"
 	"github.com/lakshsetia/session-authentication/internal/db/postgres"
+	"github.com/lakshsetia/session-authentication/internal/session"
 	_ "github.com/lib/pq"
 )
 
@@ -33,6 +34,7 @@ func NewApp(config *config.Config) (*app, error) {
 }
 
 func (app *app) Run() {
+	// setup server
 	server := http.Server{
 		Addr: app.address,
 		Handler: app.Routes(),		
@@ -40,12 +42,22 @@ func (app *app) Run() {
 	slog.Info("server starting at", slog.String("address", app.address))
 	done := make(chan os.Signal, 1)
 	signal.Notify(done, os.Interrupt, syscall.SIGTERM, syscall.SIGINT)
+
+	// start automatic cleanup of expired session concurrently
+	stopCh := make(chan struct{})
+	go session.CleanupExpiredSessions(app.db, stopCh)
+
+	// start server
 	go func() {
 		if err := server.ListenAndServe(); err != nil {
 			log.Fatal("failed to start server: %w", err)
 		}
 	}()
+
+	// shutdown server
 	<-done
+	// shutdown automatic cleanup
+	stopCh <- struct{}{}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second * 5)
 	defer cancel()
 	server.Shutdown(ctx)

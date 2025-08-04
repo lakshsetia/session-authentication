@@ -2,6 +2,7 @@ package session
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/lakshsetia/session-authentication/internal/db"
 	"github.com/lakshsetia/session-authentication/internal/models"
@@ -50,4 +51,18 @@ func DeleteSession(r *http.Request, db db.DB) error {
 		return err
 	}
 	return nil
+}
+
+func CleanupExpiredSessions(db db.DB, stopCh <-chan struct{}) {
+	ticker := time.Tick(10 * time.Minute)
+	go func() {
+		for {
+			select {
+			case <-ticker:
+				db.CleanupExpiredSessions()
+			case <-stopCh:
+				return
+			}
+		}
+	}()
 }

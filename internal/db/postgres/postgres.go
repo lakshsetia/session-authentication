@@ -125,3 +125,10 @@ func (postgres *Postgres) GetUserById(userId string) (models.User, error) {
 	}
 	return user, nil
 }
+func (postgres *Postgres) CleanupExpiredSessions() error {
+	_, err := postgres.db.Exec("DELETE FROM sessions WHERE NOW() > expired_at")
+	if err != nil {
+		return fmt.Errorf("failed to delete expired sessions: %w", err)
+	}
+	return nil
+}
